@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>انتقام</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:'Inter',sans-serif}
+        body{cursor:none;-webkit-user-select:none;user-select:none}
+
+        .scanlines{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);pointer-events:none;z-index:99990}
+        .noise-overlay{position:fixed;top:-20px;left:-20px;width:calc(100% + 40px);height:calc(100% + 40px);pointer-events:none;z-index:99989;opacity:0.03;animation:noiseShift 0.08s steps(8) infinite}
+        @keyframes noiseShift{0%{transform:translate(0)}100%{transform:translate(-15px,-12px)}}
+        .red-flash{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99991;opacity:0;transition:opacity 0.05s}
+        .progress-bar{position:fixed;bottom:0;left:0;width:100%;height:2px;z-index:99992;background:#111}
+        .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#ff0000,#ff3300);box-shadow:0 0 8px #ff0000;transition:width 0.3s ease}
+
+        .custom-cursor{position:fixed;width:10px;height:10px;background:#ff0000;border-radius:50%;pointer-events:none;z-index:99999;box-shadow:0 0 6px #ff0000,0 0 12px rgba(255,0,0,0.5);transform:translate(-50%,-50%)}
+
+        .hack-notification{position:fixed;top:16px;right:16px;background:rgba(10,0,0,0.95);border:1px solid rgba(255,0,0,0.6);border-radius:8px;padding:14px 18px;z-index:99980;display:none;direction:rtl;box-shadow:0 0 25px rgba(255,0,0,0.2);animation:notifSlide 0.4s ease}
+        @keyframes notifSlide{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+        .blood-drip{position:fixed;top:0;width:3px;z-index:99985;border-radius:0 0 50% 50%;display:none;background:linear-gradient(to bottom,#cc0000,transparent)}
+        @keyframes bloodFall{0%{height:0;opacity:0.9}90%{opacity:0.5}100%{height:100vh;opacity:0}}
+
+        .phase-screen{position:fixed;top:0;left:0;width:100%;height:100%;display:none;z-index:100;overflow:hidden}
+
+        .glitch-char{position:absolute;font-family:'JetBrains Mono',monospace;color:#ff0000;text-shadow:0 0 8px #ff0000,0 0 15px rgba(255,0,0,0.3);pointer-events:none;opacity:0;animation:glitchIn 0.15s forwards}
+        @keyframes glitchIn{0%{opacity:0;transform:scale(2.5) rotate(8deg);filter:blur(5px)}40%{opacity:1;transform:scale(0.85) rotate(-2deg);filter:blur(0)}100%{opacity:0.85;transform:scale(1) rotate(0);filter:blur(0)}}
+
+        .terminal-container{padding:16px;overflow-y:auto;height:100%;direction:ltr;text-align:left}
+        .terminal-line{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.9;color:#00ff00;text-shadow:0 0 4px #00ff00;opacity:0;transition:opacity 0.05s}
+        .terminal-line.visible{opacity:1}
+        .terminal-line.warn{color:#ff0000;text-shadow:0 0 6px #ff0000}
+        .terminal-line.info{color:#00ffff;text-shadow:0 0 4px #00ffff}
+        .terminal-cursor{display:inline-block;width:7px;height:14px;background:#00ff00;vertical-align:middle;animation:cursorBlink 0.4s infinite}
+        @keyframes cursorBlink{0%,100%{opacity:1}50%{opacity:0}}
+
+        .sysinfo-container{padding:24px 20px;overflow-y:auto;height:100%;direction:ltr;text-align:left}
+        .sysinfo-row{padding:10px 0;border-bottom:1px solid rgba(255,0,0,0.12);display:flex;justify-content:space-between;align-items:center;opacity:0;transform:translateX(-25px);transition:all 0.4s ease;font-family:'JetBrains Mono',monospace}
+        .sysinfo-row.visible{opacity:1;transform:translateX(0)}
+        .sysinfo-label{color:#444;font-size:11px}
+        .sysinfo-value{color:#ff0000;font-size:12px;text-shadow:0 0 6px rgba(255,0,0,0.3);text-align:right;max-width:65%}
+
+        .countdown-number{font-family:'JetBrains Mono',monospace;font-size:min(180px,40vw);font-weight:700;color:#ff0000;text-shadow:0 0 40px #ff0000,0 0 80px #ff0000,0 0 120px rgba(255,0,0,0.3);opacity:0;transform:scale(3)}
+        @keyframes countdownPop{0%{opacity:0;transform:scale(3)}25%{opacity:1;transform:scale(0.85)}40%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+
+        .access-msg{font-size:16px;color:#ff0000;text-shadow:0 0 20px #ff0000;text-align:center;direction:ltr;text-align:left;line-height:2;font-family:'JetBrains Mono',monospace}
+        .skull-pulse{animation:skullPulse 1.5s ease-in-out infinite}
+        @keyframes skullPulse{0%,100%{opacity:0.4;text-shadow:0 0 10px #ff0000}50%{opacity:1;text-shadow:0 0 40px #ff0000,0 0 80px #ff0000}}
+
+        .scare-shake-1{animation:scareShake1 0.08s infinite}
+        @keyframes scareShake1{0%{transform:translate(0,0) scale(1)}25%{transform:translate(-10px,7px) scale(1.02)}50%{transform:translate(7px,-10px) scale(0.98)}75%{transform:translate(-7px,-7px) scale(1.02)}100%{transform:translate(10px,7px) scale(0.98)}}
+
+        .scare-shake-2{animation:scareShake2 0.05s infinite}
+        @keyframes scareShake2{0%{transform:translate(0) rotate(0) scale(1)}25%{transform:translate(-15px,10px) rotate(-2deg) scale(1.05)}50%{transform:translate(10px,-15px) rotate(2deg) scale(0.95)}75%{transform:translate(-10px,-10px) rotate(-1deg) scale(1.05)}100%{transform:translate(15px,10px) rotate(1deg) scale(0.95)}}
+
+        .calm-text{color:#333;font-family:'JetBrains Mono',monospace;font-size:14px;opacity:0;transition:opacity 2.5s}
+
+        .final-locked{position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;direction:rtl}
+        .final-pulse{animation:skullPulse 2s ease-in-out infinite}
+
+        /* Upload progress animation */
+        .upload-bar-container{width:80%;max-width:500px;height:6px;background:#1a0000;border-radius:3px;margin-top:20px;overflow:hidden;direction:ltr}
+        .upload-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#ff0000,#ff3300);border-radius:3px;transition:width 0.3s;box-shadow:0 0 8px #ff0000}
+        .upload-percent{color:#ff0000;font-family:'JetBrains Mono',monospace;font-size:12px;margin-top:8px;direction:ltr;text-shadow:0 0 6px rgba(255,0,0,0.3)}
+        .upload-status{color:#660000;font-family:'JetBrains Mono',monospace;font-size:10px;margin-top:6px;direction:ltr}
+    </style>
+</head>
+<body>
+
+    <div class="custom-cursor" id="customCursor"></div>
+
+    <div class="scanlines"></div>
+    <div class="noise-overlay" id="noiseOverlay"></div>
+    <div class="red-flash" id="redFlash"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="blood-drip" id="drip0" style="left:8%"></div>
+    <div class="blood-drip" id="drip1" style="left:25%"></div>
+    <div class="blood-drip" id="drip2" style="left:48%"></div>
+    <div class="blood-drip" id="drip3" style="left:67%"></div>
+    <div class="blood-drip" id="drip4" style="left:85%"></div>
+    <div class="blood-drip" id="drip5" style="left:93%"></div>
+
+    <div class="hack-notification" id="hackNotif">
+        <div style="display:flex;align-items:center;gap:10px">
+            <span style="color:#ff0000;font-size:18px">⚠</span>
+            <div>
+                <p style="color:#ff4444;font-size:10px;font-family:'JetBrains Mono',monospace">SECURITY BREACH DETECTED</p>
+                <p style="color:#444;font-size:9px;font-family:'JetBrains Mono',monospace;margin-top:2px">System compromised...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="phase-screen" id="phase0" style="background:#000"></div>
+    <div class="phase-screen" id="phase1" style="background:#050505">
+        <div class="terminal-container" id="terminalContainer"><div id="terminalOutput"></div></div>
+    </div>
+    <div class="phase-screen" id="phase2" style="background:#050505">
+        <div class="sysinfo-container">
+            <p style="color:#ff0000;font-family:'JetBrains Mono',monospace;font-size:11px;text-shadow:0 0 10px #ff0000;margin-bottom:14px">⚠ EXTRACTED TARGET DATA</p>
+            <div style="width:100%;height:1px;background:rgba(255,0,0,0.2);margin-bottom:12px"></div>
+            <div id="sysinfoOutput"></div>
+        </div>
+    </div>
+    <div class="phase-screen" id="phase3" style="background:#000;display:none;align-items:center;justify-content:center">
+        <div class="countdown-number" id="countdownNum"></div>
+    </div>
+    <div class="phase-screen" id="phase4" style="background:#000;display:none;flex-direction:column;align-items:center;justify-content:center">
+        <div class="access-msg" id="accessMsg" style="width:90%;max-width:600px"></div>
+    </div>
+    <div class="phase-screen" id="phase6" style="background:#000;z-index:200;align-items:center;justify-content:center">
+        <div class="scare-shake-1" id="scare1Content"></div>
+    </div>
+    <div class="phase-screen" id="phase7" style="background:#000;display:none;flex-direction:column;align-items:center;justify-content:center">
+        <div class="calm-text" id="calmText">...</div>
+    </div>
+    <div class="phase-screen" id="phase8" style="background:#000;z-index:250;align-items:center;justify-content:center">
+        <div class="scare-shake-2" id="scare2Content"></div>
+    </div>
+
+    <div class="final-locked" id="finalLocked">
+        <div id="finalContent"></div>
+    </div>
+
+<script>
+// ================ UTILS ================
+function $(id){var el=document.getElementById(id);if(!el)console.error('Not found:',id);return el}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function prog(p){var b=$('progressFill');if(b)b.style.width=p+'%'}
+function flashRed(dur){var rf=$('redFlash');if(!rf)return;rf.style.background='rgba(255,0,0,0.25)';rf.style.opacity='1';var c=0;var iv=setInterval(function(){rf.style.opacity=(c%2===0)?'0.3':'0';c++;if(c>dur/60){clearInterval(iv);rf.style.opacity='0'}},60)}
+function reqFS(){try{var e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen();else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()}catch(e){}}
+function exitFS(){try{if(document.exitFullscreen)document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen()}catch(e){}}
+
+// ================ VIBRATION ENGINE ================
+var vibInterval=null;
+function startVibrationLoop(){
+    try{
+        if(!navigator.vibrate)return;
+        navigator.vibrate([100,50,100,50,200,2000]);
+        vibInterval=setInterval(function(){
+            try{navigator.vibrate([50,100,50,3800])}catch(e){}
+        },4000);
+    }catch(e){}
+}
+function vibrateScare(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
+
+// ================ AUDIO ENGINE ================
+var audioCtx=null;
+function initAudio(){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+
+function playGlitch(){try{if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(500+Math.random()*2500,audioCtx.currentTime);g.gain.setValueAtTime(0.04,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.08);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.08)}catch(e){}}
+function playType(){try{if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(500+Math.random()*700,audioCtx.currentTime);g.gain.setValueAtTime(0.02,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.04);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.04)}catch(e){}}
+function playHeartbeat(){try{if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(55,audioCtx.currentTime);g.gain.setValueAtTime(0,audioCtx.currentTime);g.gain.linearRampToValueAtTime(0.25,audioCtx.currentTime+0.04);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.25);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.25)}catch(e){}}
+function playCountdownBeep(n){try{if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(200+n*60,audioCtx.currentTime);g.gain.setValueAtTime(0.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.5);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.5)}catch(e){}}
+function playScareScream(intensity){try{if(!audioCtx)return;intensity=intensity||1;var dur=3.5,sr=audioCtx.sampleRate;var nBuf=audioCtx.createBuffer(1,sr*dur,sr);var nData=nBuf.getChannelData(0);for(var i=0;i<nData.length;i++){nData[i]=(Math.random()*2-1)*Math.exp(-i/(sr*1.2))}var nSrc=audioCtx.createBufferSource();nSrc.buffer=nBuf;var nFlt=audioCtx.createBiquadFilter();nFlt.type='bandpass';nFlt.frequency.setValueAtTime(2500,audioCtx.currentTime);nFlt.Q.setValueAtTime(0.8,audioCtx.currentTime);var nGain=audioCtx.createGain();nGain.gain.setValueAtTime(0.85*intensity,audioCtx.currentTime);nGain.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+dur);nSrc.connect(nFlt);nFlt.connect(nGain);nGain.connect(audioCtx.destination);nSrc.start();for(var j=0;j<6;j++){var osc=audioCtx.createOscillator(),og=audioCtx.createGain();osc.type=(j%2===0)?'sawtooth':'square';var freq=250+j*180+Math.random()*80;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);osc.frequency.exponentialRampToValueAtTime(freq*0.4,audioCtx.currentTime+dur);og.gain.setValueAtTime(0.12*intensity,audioCtx.currentTime);og.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);osc.connect(og);og.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+dur)}var sub=audioCtx.createOscillator(),sg=audioCtx.createGain();sub.type='sine';sub.frequency.setValueAtTime(35,audioCtx.currentTime);sg.gain.setValueAtTime(0.5*intensity,audioCtx.currentTime);sg.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+dur);sub.connect(sg);sg.connect(audioCtx.destination);sub.start();sub.stop(audioCtx.currentTime+dur);var hi=audioCtx.createOscillator(),hg=audioCtx.createGain();hi.type='sawtooth';hi.frequency.setValueAtTime(1200,audioCtx.currentTime);hi.frequency.linearRampToValueAtTime(800,audioCtx.currentTime+0.5);hi.frequency.linearRampToValueAtTime(1100,audioCtx.currentTime+1);hg.gain.setValueAtTime(0.2*intensity,audioCtx.currentTime);hg.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);hi.connect(hg);hg.connect(audioCtx.destination);hi.start();hi.stop(audioCtx.currentTime+dur)}catch(e){}}
+function playCreepyDrone(){try{if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(120,audioCtx.currentTime);o.frequency.linearRampToValueAtTime(80,audioCtx.currentTime+3);g.gain.setValueAtTime(0.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+3);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+3)}catch(e){}}
+
+// ================ SCARY FACE SVG ================
+function createScaryFace(color,size){color=color||'#ff0000';size=size||500;return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 30px '+color+') drop-shadow(0 0 60px '+color+')"><ellipse cx="200" cy="240" rx="150" ry="200" fill="none" stroke="'+color+'" stroke-width="3"/><ellipse cx="140" cy="175" rx="48" ry="58" fill="#080000" stroke="'+color+'" stroke-width="2.5"/><ellipse cx="260" cy="175" rx="48" ry="58" fill="#080000" stroke="'+color+'" stroke-width="2.5"/><circle cx="140" cy="180" r="14" fill="'+color+'"><animate attributeName="r" values="14;18;14" dur="0.25s" repeatCount="indefinite"/></circle><circle cx="140" cy="180" r="5" fill="#000"/><circle cx="260" cy="180" r="14" fill="'+color+'"><animate attributeName="r" values="14;18;14" dur="0.25s" repeatCount="indefinite"/></circle><circle cx="260" cy="180" r="5" fill="#000"/><circle cx="140" cy="180" r="22" fill="none" stroke="'+color+'" stroke-width="1" opacity="0.4"><animate attributeName="r" values="22;35;22" dur="0.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.4;0.05;0.4" dur="0.4s" repeatCount="indefinite"/></circle><circle cx="260" cy="180" r="22" fill="none" stroke="'+color+'" stroke-width="1" opacity="0.4"><animate attributeName="r" values="22;35;22" dur="0.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.4;0.05;0.4" dur="0.4s" repeatCount="indefinite"/></circle><path d="M195 240 L200 275 L205 240" fill="none" stroke="'+color+'" stroke-width="2"/><path d="M105 325 Q150 425 200 435 Q250 425 295 325" fill="#080000" stroke="'+color+'" stroke-width="3"/><path d="M120 325 L135 355 L152 325 L170 355 L188 325 L205 355 L222 325 L240 355 L258 325 L275 355 L285 325" fill="none" stroke="'+color+'" stroke-width="2"/><path d="M130 435 L148 405 L168 435 L188 405 L208 435 L228 405 L248 435 L268 405 L280 435" fill="none" stroke="'+color+'" stroke-width="2"/><path d="M140 233 L135 300 L138 360 L136 420" fill="none" stroke="'+color+'" stroke-width="3" opacity="0.6"/><path d="M260 233 L265 295 L262 350 L264 415" fill="none" stroke="'+color+'" stroke-width="3" opacity="0.6"/></svg>';}
+
+// ================ DEVICE INFO EXTRACTOR ================
+function getDeviceInfo(){
+    var ua=navigator.userAgent||'';
+    var isMobile=/Mobile|Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(ua);
+    var os='Unknown',browser='Unknown',device=isMobile?'Mobile':'Desktop',model='N/A';
+
+    if(/Windows/i.test(ua))os='Windows';
+    else if(/Mac OS X/i.test(ua))os='macOS';
+    else if(/Android/i.test(ua)){os='Android';var m=ua.match(/Android\s([\d.]+)/);if(m)os='Android '+m[1]}
+    else if(/iPhone|iPad|iPod/i.test(ua)){os='iOS';var m2=ua.match(/OS\s([\d_]+)/);if(m2)os='iOS '+m2[1].replace(/_/g,'.')}
+    else if(/Linux/i.test(ua))os='Linux';
+    else if(/CrOS/i.test(ua))os='Chrome OS';
+
+    if(/Edg\//i.test(ua))browser='Microsoft Edge';
+    else if(/OPR|Opera/i.test(ua))browser='Opera';
+    else if(/Chrome/i.test(ua)&&!/Edg/i.test(ua))browser='Google Chrome';
+    else if(/Safari/i.test(ua)&&!/Chrome/i.test(ua))browser='Safari';
+    else if(/Firefox/i.test(ua))browser='Mozilla Firefox';
+    else if(/MSIE|Trident/i.test(ua))browser='Internet Explorer';
+
+    var mm=ua.match(/;\s*([^;)]+)\s*Build\//);
+    if(mm)model=mm[1].trim();
+    if(/iPhone/i.test(ua))model='iPhone';
+    if(/iPad/i.test(ua))model='iPad';
+
+    var ram='N/A';if(navigator.deviceMemory)ram=navigator.deviceMemory+' GB';
+    var cpu=navigator.hardwareConcurrency?navigator.hardwareConcurrency+' Cores':'N/A';
+    var conn='N/A';
+    if(navigator.connection){
+        if(navigator.connection.effectiveType)conn=navigator.connection.effectiveType.toUpperCase();
+        if(navigator.connection.downlink)conn+=' ('+navigator.connection.downlink+' Mbps)';
+    }
+    var lang=navigator.language||'N/A';
+    var tz='N/A';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+    var scr=screen.width+'x'+screen.height;
+    var cd=screen.colorDepth||'N/A';
+    var touch=('ontouchstart' in window)?'YES':'NO';
+    var cookies=document.cookie.length>0?document.cookie.length+' bytes':'None';
+
+    return{device:device,model:model,os:os,browser:browser,screen:scr+' @'+cd+'bit',cpu:cpu,ram:ram,connection:conn,language:lang,timezone:tz,touch:touch,cookies:cookies,time:new Date().toLocaleString(),online:navigator.onLine?'ONLINE':'OFFLINE'};
+}
+
+// ================ PHASE 0: GLITCH RAIN ================
+async function runPhase0(){
+    console.log('=== PHASE 0 START ===');
+    var c=$('phase0');c.style.display='flex';
+    var texts=['0x7F3A2E','ERR_NULL','█▀▄▌▐','SEG_FAULT','0xDEAD','KERN_PANIC','▓▒░','BREACH','0xCAFE','SYS_FAIL','░▒▓█','MEM_OVF','STACK_SM','ROOTKIT','KEYLOG','PACKET','0xBAD','TROJAN','WORM','RANSOM','BOTNET','BACKDOOR','EXPLOIT','SHELL','FORK','DDOS','DNS_POI','CVE-2024','ZERO_DAY','PRIV_ESC','BUFFER','HEAP_SP'];
+    for(var i=0;i<75;i++){var el=document.createElement('div');el.className='glitch-char';el.textContent=texts[Math.floor(Math.random()*texts.length)];el.style.left=(Math.random()*92)+'%';el.style.top=(Math.random()*92)+'%';el.style.fontSize=(10+Math.random()*16)+'px';c.appendChild(el);playGlitch();await sleep(35+Math.random()*65)}
+    await sleep(1200);c.style.transition='opacity 0.15s';c.style.opacity='0';await sleep(150);c.style.display='none';c.style.opacity='1';c.innerHTML='';c.style.transition='';console.log('=== PHASE 0 END ===');
+}
+
+// ================ PHASE 1: TERMINAL ================
+async function runPhase1(){
+    console.log('=== PHASE 1 START ===');
+    var c=$('phase1');c.style.display='flex';var out=$('terminalOutput');out.innerHTML='';
+    var info=getDeviceInfo();
+    var lines=[
+        {t:'$ initializing breach protocol...',c:'info'},
+        {t:'[+] scanning network interfaces...',c:''},
+        {t:'    \u2192 found '+(Math.floor(Math.random()*5)+3)+' active connections',c:''},
+        {t:'[+] identifying target device...',c:''},
+        {t:'    \u2192 device: '+info.device+' ('+info.model+')',c:'warn'},
+        {t:'    \u2192 os: '+info.os,c:'warn'},
+        {t:'    \u2192 browser: '+info.browser,c:'warn'},
+        {t:'    \u2192 screen: '+info.screen,c:'warn'},
+        {t:'',c:''},
+        {t:'[!] target identified successfully',c:'warn'},
+        {t:'[+] deploying payload...',c:''},
+        {t:'    \u2192 keylogger module......... OK',c:''},
+        {t:'    \u2192 camera access............ OK',c:''},
+        {t:'    \u2192 microphone stream......... OK',c:''},
+        {t:'    \u2192 contacts extraction....... OK',c:''},
+        {t:'    \u2192 message intercept......... OK',c:''},
+        {t:'    \u2192 gallery access............ OK',c:''},
+        {t:'    \u2192 location tracking......... OK',c:''},
+        {t:'',c:''},
+        {t:'[+] enumerating hardware...',c:''},
+        {t:'    \u2192 CPU: '+info.cpu,c:'warn'},
+        {t:'    \u2192 RAM: '+info.ram,c:'warn'},
+        {t:'    \u2192 connection: '+info.connection,c:'warn'},
+        {t:'    \u2192 language: '+info.language,c:'warn'},
+        {t:'    \u2192 timezone: '+info.timezone,c:'warn'},
+        {t:'    \u2192 local time: '+info.time,c:'warn'},
+        {t:'',c:''},
+        {t:'[+] bypassing firewall...',c:''},
+        {t:'    \u2192 port 22:   OPEN',c:'warn'},
+        {t:'    \u2192 port 80:   OPEN',c:'warn'},
+        {t:'    \u2192 port 443:  BREACHED',c:'warn'},
+        {t:'',c:''},
+        {t:'[+] establishing encrypted channel...',c:''},
+        {t:'    \u2192 AES-256 tunnel active',c:''},
+        {t:'',c:''},
+        {t:'[+] installing persistence...',c:''},
+        {t:'    \u2192 rootkit: DEPLOYED',c:''},
+        {t:'    \u2192 auto-start: ENABLED',c:''},
+        {t:'    \u2192 anti-removal: ACTIVE',c:''},
+        {t:'',c:''},
+        {t:'[\u2713] SYSTEM FULLY COMPROMISED',c:'warn'},
+        {t:'',c:''},
+        {t:'$ _',c:'',cur:true}
+    ];
+    for(var i=0;i<lines.length;i++){var ld=lines[i];var el=document.createElement('div');el.className='terminal-line'+(ld.c?' '+ld.c:'');el.textContent=ld.t;if(ld.cur)el.innerHTML=ld.t+'<span class="terminal-cursor"></span>';out.appendChild(el);el.classList.add('visible');var tc=$('terminalContainer');if(tc)tc.scrollTop=tc.scrollHeight;playType();prog((i/lines.length)*40);await sleep(100+Math.random()*150);if(Math.random()<0.1){c.style.animation='scareShake1 0.15s';vibrateScare([30]);await sleep(150);c.style.animation=''}}
+    var n=$('hackNotif');if(n)n.style.display='block';await sleep(2500);if(n)n.style.display='none';c.style.display='none';console.log('=== PHASE 1 END ===');
+}
+
+// ================ PHASE 2: SYSTEM INFO ================
+async function runPhase2(){
+    console.log('=== PHASE 2 START ===');
+    var c=$('phase2');c.style.display='flex';var out=$('sysinfoOutput');out.innerHTML='';
+    var info=getDeviceInfo();
+    var rows=[
+        {l:'DEVICE',v:info.device+' \u2014 '+info.model},
+        {l:'OPERATING SYSTEM',v:info.os},
+        {l:'BROWSER',v:info.browser},
+        {l:'SCREEN',v:info.screen},
+        {l:'CPU',v:info.cpu},
+        {l:'RAM',v:info.ram},
+        {l:'CONNECTION',v:info.connection},
+        {l:'LANGUAGE',v:info.language},
+        {l:'TIMEZONE',v:info.timezone},
+        {l:'LOCAL TIME',v:info.time},
+        {l:'TOUCH SUPPORT',v:info.touch},
+        {l:'NETWORK',v:info.online},
+        {l:'COOKIES',v:info.cookies},
+        {l:'CAMERA',v:'\u26A1 STREAMING'},
+        {l:'MICROPHONE',v:'\u26A1 RECORDING'},
+        {l:'LOCATION',v:'\u26A1 PINPOINTED'},
+        {l:'STATUS',v:'\u26A0 FULLY COMPROMISED \u26A0'}
+    ];
+    for(var i=0;i<rows.length;i++){var r=document.createElement('div');r.className='sysinfo-row';r.innerHTML='<span class="sysinfo-label">'+rows[i].l+'</span><span class="sysinfo-value">'+rows[i].v+'</span>';out.appendChild(r);playType();prog(40+(i/rows.length)*15);await sleep(130);r.classList.add('visible')}
+    for(var d=0;d<6;d++){var dr=$('drip'+d);if(dr){dr.style.display='block';dr.style.animation='bloodFall 4s linear forwards'}}
+    await sleep(2500);c.style.display='none';console.log('=== PHASE 2 END ===');
+}
+
+// ================ PHASE 3: COUNTDOWN ================
+async function runPhase3(){
+    console.log('=== PHASE 3 START ===');
+    var c=$('phase3');c.style.display='flex';var n=$('countdownNum');
+    for(var i=5;i>=1;i--){n.textContent=i;n.style.animation='none';n.offsetHeight;n.style.animation='countdownPop 0.5s ease forwards';playCountdownBeep(i);vibrateScare([80,50,80]);prog(55+(5-i)*5);await sleep(850);n.style.opacity='0';await sleep(100)}
+    c.style.display='none';console.log('=== PHASE 3 END ===');
+}
+
+// ================ PHASE 4: DEVICE INFO DUMP + 30 SEC UPLOAD ================
+async function runPhase4(){
+    console.log('=== PHASE 4 START ===');
+    var c=$('phase4');c.style.display='flex';var msg=$('accessMsg');msg.textContent='';
+    var info=getDeviceInfo();
+
+    // Show device info lines
+    var deviceLines=[
+        {text:'[BREACH CONFIRMED]',cls:'warn',big:true},
+        {text:'',cls:''},
+        {text:'>> DEVICE:    '+info.device+' ('+info.model+')',cls:'warn'},
+        {text:'>> OS:        '+info.os,cls:'warn'},
+        {text:'>> BROWSER:   '+info.browser,cls:'warn'},
+        {text:'>> SCREEN:    '+info.screen,cls:''},
+        {text:'>> CPU:       '+info.cpu,cls:''},
+        {text:'>> RAM:       '+info.ram,cls:''},
+        {text:'>> NETWORK:   '+info.connection+' ('+info.online+')',cls:'warn'},
+        {text:'>> LANGUAGE:  '+info.language,cls:''},
+        {text:'>> TIMEZONE:  '+info.timezone,cls:''},
+        {text:'>> TIME:      '+info.time,cls:''},
+        {text:'',cls:''},
+        {text:'>> CAMERA:    \u26A1 ACCESS GRANTED',cls:'warn'},
+        {text:'>> MICROPHONE:\u26A1 STREAMING',cls:'warn'},
+        {text:'>> LOCATION:  \u26A1 TRACKED',cls:'warn'},
+        {text:'>> CONTACTS:  \u26A1 DOWNLOADED',cls:'warn'},
+        {text:'>> PHOTOS:    \u26A1 COPIED',cls:'warn'},
+    ];
+
+    for(var i=0;i<deviceLines.length;i++){
+        var line=deviceLines[i];
+        var el=document.createElement('div');
+        el.style.fontFamily="'JetBrains Mono', monospace";
+        el.style.direction='ltr';
+        el.style.textAlign='left';
+        el.style.textShadow='0 0 8px rgba(255,0,0,0.4)';
+        if(line.big){
+            el.style.fontSize='18px';
+            el.style.fontWeight='700';
+            el.style.color='#ff0000';
+            el.style.margin='12px 0';
+        }else{
+            el.style.fontSize='13px';
+            el.style.color=line.cls==='warn'?'#ff4444':'#ff6666';
+        }
+        el.textContent=line.text;
+        msg.appendChild(el);
+        playType();
+        vibrateScare([20]);
+        await sleep(80);
+    }
+
+    // Add upload section
+    var uploadSection=document.createElement('div');
+    uploadSection.style.cssText='direction:ltr;text-align:center;margin-top:24px';
+    uploadSection.innerHTML=
+        '<p style="color:#ff0000;font-family:JetBrains Mono,monospace;font-size:14px;font-weight:700;text-shadow:0 0 15px #ff0000;animation:skullPulse 1.5s ease-in-out infinite">UPLOADING ALL DATA TO SERVER...</p>'+
+        '<div class="upload-bar-container" id="uploadBarContainer"><div class="upload-bar-fill" id="uploadBarFill"></div></div>'+
+        '<p class="upload-percent" id="uploadPercent">0%</p>'+
+        '<p class="upload-status" id="uploadStatus">Initializing secure transfer...</p>';
+    msg.appendChild(uploadSection);
+
+    prog(75);
+
+    // 30 second upload simulation
+    var totalMs=30000;
+    var startT=Date.now();
+    var uploadFill=$('uploadBarFill');
+    var uploadPct=$('uploadPercent');
+    var uploadSt=$('uploadStatus');
+
+    var statusMessages=[
+        'Encrypting device data...',
+        'Compressing contacts & messages...',
+        'Copying photo gallery...',
+        'Extracting saved passwords...',
+        'Uploading browsing history...',
+        'Sending location data...',
+        'Transferring call logs...',
+        'Packaging app data...',
+        'Uploading social media tokens...',
+        'Finalizing data transfer...',
+        'Verifying upload integrity...',
+        'Data transfer complete.'
+    ];
+
+    var statusIdx=0;
+    var lastStatusChange=0;
+
+    await new Promise(function(resolve){
+        var iv=setInterval(function(){
+            var elapsed=Date.now()-startT;
+            var pct=Math.min(100,Math.round((elapsed/totalMs)*100));
+
+            if(uploadFill)uploadFill.style.width=pct+'%';
+            if(uploadPct)uploadPct.textContent=pct+'%';
+
+            // Change status message every ~2.5 seconds
+            if(elapsed-lastStatusChange>2500&&statusIdx<statusMessages.length){
+                if(uploadSt)uploadSt.textContent=statusMessages[statusIdx];
+                statusIdx++;
+                lastStatusChange=elapsed;
+                playType();
+                vibrateScare([15]);
+            }
+
+            // Heartbeat every 3 seconds
+            if(Math.round(elapsed/3000)!==Math.round((elapsed-100)/3000)){
+                playHeartbeat();
+            }
+
+            if(pct>=100){
+                clearInterval(iv);
+                if(uploadSt)uploadSt.textContent='UPLOAD COMPLETE.';
+                if(uploadPct)uploadPct.style.color='#00ff00';
+                if(uploadFill)uploadFill.style.background='linear-gradient(90deg,#00ff00,#00ff00)';
+                resolve();
+            }
+        },100);
+    });
+
+    // Brief pause after upload completes
+    await sleep(1500);
+
+    c.style.display='none';console.log('=== PHASE 4 END ===');
+}
+
+// ================ PHASE 6: JUMP SCARE 1 (directly after phase 4) ================
+async function runPhase6(){
+    console.log('=== PHASE 6 START ===');
+    var c=$('phase6');c.style.display='flex';var ct=$('scare1Content');
+    var rf=$('redFlash');if(rf){rf.style.background='rgba(255,0,0,0.25)';rf.style.opacity='1'}
+    var fs=Math.min(window.innerWidth*0.9,window.innerHeight*0.85,600);
+    ct.innerHTML=createScaryFace('#ff0000',fs);
+    vibrateScare([200,80,200,80,300]);reqFS();playScareScream(1);flashRed(2500);prog(85);
+    await sleep(2800);c.style.display='none';if(rf)rf.style.opacity='0';console.log('=== PHASE 6 END ===');
+}
+
+// ================ PHASE 7: FALSE CALM ================
+async function runPhase7(){
+    console.log('=== PHASE 7 START ===');exitFS();
+    for(var d=0;d<6;d++){var dr=$('drip'+d);if(dr)dr.style.display='none'}
+    var c=$('phase7');c.style.display='flex';var t=$('calmText');t.style.opacity='0';t.textContent='...';
+    await sleep(800);t.style.opacity='0.3';playCreepyDrone();vibrateScare([30,2000]);
+    await sleep(2500);t.textContent='\u0641\u06A9\u0631 \u06A9\u0631\u062F\u06CC \u062A\u0645\u0648\u0645 \u0634\u062F\u061F';
+    await sleep(1500);t.style.opacity='0.6';playCreepyDrone();vibrateScare([20,100,20]);await sleep(2000);t.style.opacity='0.9';await sleep(800);t.textContent='';await sleep(500);t.textContent='\u0627\u06CC\u0646\u0645 \u0627\u0632 \u0627\u06CC\u0646...';vibrateScare([40]);await sleep(1200);c.style.display='none';console.log('=== PHASE 7 END ===');
+}
+
+// ================ PHASE 8: MEGA SCARE 2 ================
+async function runPhase8(){
+    console.log('=== PHASE 8 START ===');
+    var c=$('phase8');c.style.display='flex';var ct=$('scare2Content');
+    var rf=$('redFlash');if(rf){rf.style.background='rgba(255,0,0,0.35)';rf.style.opacity='1'}
+    var fs=Math.min(window.innerWidth*0.95,window.innerHeight*0.9,700);
+    ct.innerHTML=createScaryFace('#ff0000',fs);
+    vibrateScare([300,50,300,50,300,50,500,100,500]);reqFS();playScareScream(1.4);
+    var wf=document.createElement('div');wf.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:white;z-index:260;pointer-events:none;';document.body.appendChild(wf);await sleep(80);wf.remove();
+    flashRed(3500);prog(95);await sleep(3500);c.style.display='none';if(rf)rf.style.opacity='0';console.log('=== PHASE 8 END ===');
+}
+
+// ================ PHASE 9: PERMANENT LOCK ================
+async function runPhase9(){
+    console.log('=== PHASE 9 START ===');exitFS();
+    var fl=$('finalLocked');fl.style.display='flex';
+    var fc=$('finalContent');
+    vibrateScare([100,50,100,50,200,500,200,500,200]);
+    fc.innerHTML=
+        '<div style="text-align:center;padding:20px">'+
+            '<div style="font-size:80px;margin-bottom:20px" class="final-pulse">\uD83D\uDC7B</div>'+
+            '<p style="color:#ff0000;font-size:24px;font-family:Inter,sans-serif;text-shadow:0 0 30px #ff0000;line-height:2;animation:skullPulse 2s ease-in-out infinite">'+
+                '\u0645\u0646 \u0647\u0646\u0648\u0632 \u0627\u06CC\u0646\u062C\u0627\u0645...'+
+            '</p>'+
+            '<p style="color:#660000;font-size:14px;font-family:JetBrains Mono,monospace;margin-top:30px;direction:ltr">SYSTEM LOCKED</p>'+
+            '<p style="color:#330000;font-size:11px;font-family:JetBrains Mono,monospace;margin-top:10px;direction:ltr">ALL DATA UPLOADED SUCCESSFULLY</p>'+
+            '<div style="margin-top:40px;display:flex;gap:6px;justify-content:center">'+
+                '<div style="width:6px;height:6px;background:#ff0000;border-radius:50%;animation:cursorBlink 0.4s infinite"></div>'+
+                '<div style="width:6px;height:6px;background:#ff0000;border-radius:50%;animation:cursorBlink 0.4s infinite 0.1s"></div>'+
+                '<div style="width:6px;height:6px;background:#ff0000;border-radius:50%;animation:cursorBlink 0.4s infinite 0.2s"></div>'+
+            '</div>'+
+        '</div>';
+
+    var hbCount=0;
+    var hbLoop=setInterval(function(){
+        playHeartbeat();
+        vibrateScare([40,50,40,2000]);
+        hbCount++;
+        if(hbCount>150)clearInterval(hbLoop);
+    },2100);
+
+    console.log('=== PHASE 9 END (locked forever) ===');
+}
+
+// ================ MAIN ================
+async function runAllPhases(){
+    console.log('========== STARTING ALL PHASES ==========');
+    try{await runPhase0()}catch(e){console.error('Phase 0 error:',e)}
+    try{await runPhase1()}catch(e){console.error('Phase 1 error:',e)}
+    try{await runPhase2()}catch(e){console.error('Phase 2 error:',e)}
+    try{await runPhase3()}catch(e){console.error('Phase 3 error:',e)}
+    try{await runPhase4()}catch(e){console.error('Phase 4 error:',e)}
+    // Phase 5 (whispers) REMOVED — goes directly to scare
+    try{await runPhase6()}catch(e){console.error('Phase 6 error:',e)}
+    try{await runPhase7()}catch(e){console.error('Phase 7 error:',e)}
+    try{await runPhase8()}catch(e){console.error('Phase 8 error:',e)}
+    try{await runPhase9()}catch(e){console.error('Phase 9 error:',e)}
+    console.log('========== ALL PHASES COMPLETE ==========');
+}
+
+// ================ CURSOR ================
+document.addEventListener('mousemove',function(e){var c=$('customCursor');if(c){c.style.left=e.clientX+'px';c.style.top=e.clientY+'px'}});
+
+// ================ NOISE BG ================
+(function(){var n=$('noiseOverlay');if(n)n.style.backgroundImage="url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")"})();
+
+// ================ START SCREEN ================
+var hasStarted=false;
+function startApp(){
+    if(hasStarted)return;
+    hasStarted=true;
+    initAudio();
+    startVibrationLoop();
+    var ov=$('startOverlay');
+    if(ov)ov.remove();
+    runAllPhases();
+}
+
+window.addEventListener('load',function(){
+    var ov=document.createElement('div');ov.id='startOverlay';
+    ov.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;';
+    ov.innerHTML = `
+        <div style="width:70px;height:70px;border:3px solid #ff0000;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:24px;animation:skullPulse 2s ease-in-out infinite;box-shadow:0 0 20px rgba(255,0,0,0.4)">
+            <span style="color:#ff0000;font-size:28px;margin-right:-3px">▶</span>
+        </div>
+        <p style="color:#ff0000;font-family:'JetBrains Mono',monospace;font-size:16px;text-shadow:0 0 10px rgba(255,0,0,0.5);animation:skullPulse 2s ease-in-out infinite;margin-bottom:12px">برای ورود کلیک کنید</p>
+        <p style="color:#ff6666;font-family:'JetBrains Mono',monospace;font-size:12px;text-shadow:0 0 8px rgba(255,0,0,0.3)">🎧صدارو زیاد کن</p>
+    `;    ov.addEventListener('click',function(){startApp()});
+    ov.addEventListener('touchstart',function(){startApp()});
+    document.body.appendChild(ov);
+});
+
+document.addEventListener('click',function(){startApp()});
+document.addEventListener('touchstart',function(){startApp()});
+</script>
+</body>
+</html>
